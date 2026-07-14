@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "API Scout & SDK Generator",
+  "version": "1.0.0",
+  "description": "Intercept network requests, merge schemas, and generate TypeScript types, Zod schemas, and OpenAPI specifications.",
+  "devtools_page": "devtools.html",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "API Scout"
+  }
+}

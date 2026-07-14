@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>API Scout & SDK Generator</title>
+  <style>
+    /* Modern Dark Theme Design System */
+    :root {
+      --bg-darker: #0b0f19;
+      --bg-dark: #111827;
+      --bg-card: #1f2937;
+      --bg-input: #111827;
+      --border-color: #374151;
+      --border-focus: #6366f1;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      
+      --color-get: #10b981;
+      --color-post: #3b82f6;
+      --color-put: #f59e0b;
+      --color-delete: #ef4444;
+      --color-patch: #8b5cf6;
+      --color-other: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-darker);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 13px;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Main Container Grid */
+    .app-container {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar Styles */
+    .sidebar {
+      width: 380px;
+      min-width: 320px;
+      max-width: 450px;
+      border-right: 1px solid var(--border-color);
+      background-color: var(--bg-dark);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-title svg {
+      color: var(--accent);
+    }
+
+    .filter-container {
+      position: relative;
+    }
+
+    .filter-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-main);
+      padding: 8px 12px;
+      font-family: monospace;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .filter-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .sidebar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-main);
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .btn:hover {
+      background-color: var(--border-color);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .endpoint-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .endpoint-item {
+      padding: 10px 12px;
+      border-radius: 6px;
+      background-color: var(--bg-darker);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .endpoint-item:hover {
+      border-color: var(--border-color);
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .endpoint-item.active {
+      background-color: rgba(99, 102, 241, 0.15);
+      border-color: var(--accent);
+    }
+
+    .endpoint-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      width: 80%;
+    }
+
+    .badge-method {
+      font-family: monospace;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      min-width: 55px;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .badge-GET { background-color: rgba(16, 185, 129, 0.15); color: var(--color-get); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-POST { background-color: rgba(59, 130, 246, 0.15); color: var(--color-post); border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-PUT { background-color: rgba(245, 158, 11, 0.15); color: var(--color-put); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-DELETE { background-color: rgba(239, 68, 68, 0.15); color: var(--color-delete); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-PATCH { background-color: rgba(139, 92, 246, 0.15); color: var(--color-patch); border: 1px solid rgba(139, 92, 246, 0.3); }
+    .badge-other { background-color: rgba(107, 114, 128, 0.15); color: var(--color-other); border: 1px solid rgba(107, 114, 128, 0.3); }
+
+    .endpoint-path {
+      font-family: monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11px;
+    }
+
+    .endpoint-hits {
+      font-size: 10px;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-family: monospace;
+    }
+
+    /* Detail View Styles */
+    .detail-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background-color: var(--bg-darker);
+    }
+
+    .detail-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      gap: 16px;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .detail-empty svg {
+      color: var(--border-color);
+      width: 64px;
+      height: 64px;
+    }
+
+    .detail-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--bg-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .detail-title {
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .detail-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tabs-row {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--bg-dark);
+      padding: 0 12px;
+    }
+
+    .tab {
+      padding: 12px 16px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      font-size: 12px;
+    }
+
+    .tab:hover {
+      color: var(--text-main);
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-content-container {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tab-pane {
+      display: none;
+      height: 100%;
+      width: 100%;
+      overflow: auto;
+      padding: 20px;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Code View Area */
+    .code-wrapper {
+      position: relative;
+      background-color: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px;
+      background-color: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .code-title {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .code-copy-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      transition: all 0.2s;
+    }
+
+    .code-copy-btn:hover {
+      color: var(--text-main);
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      flex: 1;
+      overflow: auto;
+      font-family: 'Consolas', 'Courier New', Courier, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+    }
+
+    /* Auth details panel styling */
+    .auth-banner {
+      background-color: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .auth-title {
+      font-weight: bold;
+      color: #a5b4fc;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-darker);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Syntax Highlighting Rules */
+    .hl-keyword { color: #f472b6; font-weight: bold; }
+    .hl-type { color: #38bdf8; }
+    .hl-string { color: #4ade80; }
+    .hl-number { color: #fb923c; }
+    .hl-comment { color: #6b7280; font-style: italic; }
+    .hl-zod { color: #f59e0b; font-weight: bold; }
+    .hl-key { color: #818cf8; }
+    .hl-boolean { color: #f43f5e; }
+    .hl-null { color: #f43f5e; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          API SCOUT
+        </div>
+        <div class="filter-container">
+          <input type="text" id="filter-input" class="filter-input" placeholder="Filter requests (regex e.g. /api/)" value="/api/">
+        </div>
+        <div class="sidebar-actions">
+          <!-- Row 1: Clear & Import -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button id="clear-btn" class="btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Clear
+            </button>
+            <button id="import-btn" class="btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Import
+            </button>
+            <input type="file" id="import-file-input" accept=".json" style="display: none;">
+          </div>
+          <!-- Row 2: Format & Download -->
+          <div style="display: flex; gap: 4px; overflow: hidden; height: 100%;">
+            <select id="download-format" class="filter-input" style="padding: 6px 8px; font-family: sans-serif; font-size: 11px; flex: 1; min-width: 0; background-color: var(--bg-card); border-color: var(--border-color); cursor: pointer; text-transform: uppercase; font-weight: 600;">
+              <option value="json">JSON Session</option>
+              <option value="ts">TS SDK</option>
+              <option value="zod">Zod Schemas</option>
+              <option value="openapi">OpenAPI Spec</option>
+            </select>
+            <button id="download-btn" class="btn btn-primary" style="padding: 8px; flex-shrink: 0;" title="Download Session Code">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="endpoint-list" class="endpoint-list">
+        <!-- Captured endpoints will render here -->
+      </div>
+    </div>
+
+    <!-- Main Detail Panel -->
+    <div id="detail-view" class="detail-view">
+      <!-- Default state: No endpoint selected -->
+      <div id="detail-empty" class="detail-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+          <line x1="7" y1="2" x2="7" y2="22"></line>
+          <line x1="17" y1="2" x2="17" y2="22"></line>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+        </svg>
+        <div>
+          <h3>No Endpoint Selected</h3>
+          <p style="margin-top: 8px; color: var(--text-muted);">Trigger API traffic matching the regex filter in the inspected window to begin capturing.</p>
+        </div>
+      </div>
+
+      <!-- Endpoint detail state -->
+      <div id="detail-content" style="display: none; flex: 1; flex-direction: column; overflow: hidden;">
+        <div class="detail-header">
+          <div class="detail-title-row">
+            <div id="detail-endpoint-title" class="detail-title">
+              <span id="detail-method" class="badge-method">GET</span>
+              <span id="detail-path">/api/v1/resource</span>
+            </div>
+            <div class="detail-actions">
+              <button id="copy-sdk-btn" class="btn btn-primary">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copy Full SDK
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs-row">
+          <div class="tab active" data-tab="ts-tab">TypeScript SDK</div>
+          <div class="tab" data-tab="zod-tab">Zod Schemas</div>
+          <div class="tab" data-tab="openapi-tab">OpenAPI Spec</div>
+          <div class="tab" data-tab="payloads-tab">Raw Payloads</div>
+        </div>
+
+        <div class="tab-content-container">
+          <!-- TS SDK Tab -->
+          <div id="ts-tab" class="tab-pane active">
+            <div class="auth-banner" id="auth-banner-sdk" style="display: none;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <div>
+                <span class="auth-title">Authentication Detected:</span>
+                <span id="auth-banner-sdk-text" style="color: var(--text-main);">Bearer Token</span>
+              </div>
+            </div>
+            <div class="code-wrapper">
+              <div class="code-header">
+                <span class="code-title">TypeScript Types & Fetch API Wrapper</span>
+                <button class="code-copy-btn" data-copy-target="sdk-code">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  Copy SDK
+                </button>
+              </div>
+              <pre><code id="sdk-code"></code></pre>
+            </div>
+          </div>
+
+          <!-- Zod Tab -->
+          <div id="zod-tab" class="tab-pane">
+            <div class="code-wrapper">
+              <div class="code-header">
+                <span class="code-title">Zod Validation Schemas</span>
+                <button class="code-copy-btn" data-copy-target="zod-code">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  Copy Schemas
+                </button>
+              </div>
+              <pre><code id="zod-code"></code></pre>
+            </div>
+          </div>
+
+          <!-- OpenAPI Tab -->
+          <div id="openapi-tab" class="tab-pane">
+            <div class="code-wrapper">
+              <div class="code-header">
+                <span class="code-title">OpenAPI 3.0.0 Fragment (JSON)</span>
+                <button class="code-copy-btn" data-copy-target="openapi-code">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  Copy OpenAPI
+                </button>
+              </div>
+              <pre><code id="openapi-code"></code></pre>
+            </div>
+          </div>
+
+          <!-- Payloads Tab -->
+          <div id="payloads-tab" class="tab-pane">
+            <div class="code-wrapper">
+              <div class="code-header">
+                <span class="code-title">Captured Payload Context</span>
+                <button class="code-copy-btn" data-copy-target="payloads-code">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  Copy Payload JSON
+                </button>
+              </div>
+              <pre><code id="payloads-code"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="panel.js"></script>
+</body>
+</html>
